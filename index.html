@@ -3,167 +3,86 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Start - Animal Adaptations</title>
+    <title>Animal Adaptations Vocab Games</title>
     <style>
         :root {
-            /* Theme Colors extracted from the book cover */
-            --bg-color: #244186;   /* Deep Blue */
-            --card-back: #5B8CC0;  /* Lighter Blue */
-            --accent: #008f45;     /* Green Title Text */
+            --bg-color: #244186;
+            --accent: #008f45;
             --text-color: #FFFFFF;
         }
-
         body { 
             font-family: 'Segoe UI', 'Comic Sans MS', sans-serif; 
             background-color: var(--bg-color); 
             color: var(--text-color);
-            display: flex; flex-direction: column; align-items: center; justify-content: center;
-            min-height: 100vh; margin: 0; padding: 20px;
+            display: flex; flex-direction: column; align-items: center; 
+            
+            /* UPDATED: Changed from 'center' to 'flex-start' to move items up */
+            justify-content: flex-start; 
+            
+            min-height: 100vh; margin: 0; 
+            
+            /* UPDATED: Added top padding to push it down slightly from the very edge */
+            padding: 40px 20px; 
+            
             background-image: linear-gradient(to bottom, #244186 0%, #5B8CC0 100%);
-            background-attachment: fixed;
-            text-align: center;
+            background-attachment: fixed; text-align: center;
         }
-
-        /* --- NEW TITLE BANNER LAYOUT --- */
         .title-banner {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 30px;
-            margin-bottom: 50px;
-            width: 100%;
-            max-width: 1000px;
-            /* Optional: Subtle box behind the title area */
-            background: rgba(0,0,0,0.2);
-            padding: 30px;
-            border-radius: 20px;
+            display: flex; align-items: center; justify-content: center; gap: 20px;
+            margin-bottom: 40px; width: 100%; max-width: 900px;
+            background: rgba(0,0,0,0.2); padding: 20px; border-radius: 20px;
             border: 2px solid rgba(255,255,255,0.1);
         }
-
-        /* The Main Title Text */
         h1 {
-            font-size: 3.8rem; 
-            color: var(--accent); 
-            margin: 0;
-            line-height: 1.1;
-            font-weight: 900; 
-            text-transform: uppercase; 
-            letter-spacing: 2px;
-            /* Sticker Effect: White outline + Shadow */
-            -webkit-text-stroke: 3px white; 
-            text-shadow: 5px 5px 0px rgba(0,0,0,0.4);
-            z-index: 2; /* Keeps text popping above background */
+            font-size: 3rem; color: var(--accent); margin: 0;
+            text-transform: uppercase; letter-spacing: 2px;
+            -webkit-text-stroke: 2px white; text-shadow: 4px 4px 0px rgba(0,0,0,0.3); line-height: 1.1;
         }
-
-        /* The Side Images (Bookends) */
-        .side-img {
-            height: 220px; /* Nice and large for the cover page */
-            width: auto;
-            border-radius: 12px; 
-            border: 4px solid white;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.5);
-            transition: transform 0.3s ease;
+        .cover-img {
+            height: 140px; width: auto; border-radius: 10px; border: 3px solid white;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.4);
         }
-
-        .side-img:hover {
-            transform: scale(1.05) rotate(-2deg);
+        .game-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px; width: 100%; max-width: 900px;
         }
-        
-        /* Rotate the right image slightly opposite for symmetry */
-        .side-img:last-child:hover {
-            transform: scale(1.05) rotate(2deg);
+        .game-card {
+            background: rgba(255,255,255,0.1); border: 3px solid rgba(255,255,255,0.5);
+            border-radius: 18px; padding: 30px; color: white; text-decoration: none;
+            display: flex; flex-direction: column; align-items: center; transition: all 0.2s;
         }
-
-        /* --- MENU BUTTONS --- */
-        .menu-grid {
-            display: grid; 
-            grid-template-columns: repeat(2, 1fr); 
-            gap: 25px;
-            width: 100%; 
-            max-width: 700px;
+        .game-card:hover {
+            background-color: var(--accent); border-color: white;
+            transform: translateY(-8px); box-shadow: 0 10px 20px rgba(0,0,0,0.4);
         }
-
-        .menu-btn {
-            background: rgba(255,255,255,0.1);
-            border: 3px solid rgba(255,255,255,0.5);
-            border-radius: 18px; 
-            padding: 30px;
-            color: white; 
-            font-size: 1.6rem; 
-            font-weight: bold;
-            text-decoration: none; 
-            display: flex; 
-            flex-direction: column; 
-            align-items: center;
-            transition: all 0.2s; 
-            text-shadow: 1px 1px 3px black;
-            position: relative;
-            overflow: hidden;
-        }
-
-        /* Hover Effect for Buttons */
-        .menu-btn:hover {
-            background-color: var(--accent); 
-            border-color: white;
-            transform: translateY(-5px); 
-            box-shadow: 0 10px 20px rgba(0,0,0,0.4);
-        }
-        
-        .btn-sub { 
-            font-size: 1.1rem; 
-            font-weight: normal; 
-            opacity: 0.9; 
-            margin-top: 8px; 
-            font-style: italic;
-        }
-
-        /* --- MOBILE RESPONSIVENESS --- */
-        @media (max-width: 800px) {
-            .title-banner {
-                flex-direction: column; /* Stack them vertically on tablets/phones */
-                gap: 15px;
-                padding: 20px;
-            }
-            .side-img {
-                height: 120px; /* Smaller images on mobile */
-            }
-            h1 {
-                font-size: 2.5rem;
-                -webkit-text-stroke: 1.5px white;
-            }
-            .menu-grid {
-                grid-template-columns: 1fr; /* 1 column for buttons on mobile */
-                width: 90%;
-            }
-        }
+        .icon { font-size: 3.5rem; margin-bottom: 10px; }
+        .game-title { font-size: 1.6rem; font-weight: bold; margin-bottom: 5px; }
+        .game-desc { font-size: 1rem; opacity: 0.9; }
     </style>
 </head>
 <body>
-
     <div class="title-banner">
-        <img src="Animal Adaptations - Cover.png" alt="Left Cover" class="side-img">
-        <h1>Animal<br>Adaptations<br>Memory</h1>
-        <img src="Animal Adaptations - Cover.png" alt="Right Cover" class="side-img">
+        <img src="Animal Adaptations - Cover.jpeg" alt="Cover" class="cover-img">
+        <h1>Vocabulary<br>Games</h1>
+        <img src="Animal Adaptations - Cover.jpeg" alt="Cover" class="cover-img">
     </div>
 
-    <div class="menu-grid">
-        <a href="game.html?set=1" class="menu-btn">
-            Set 1
-            <span class="btn-sub">Basic Survival</span>
+    <div class="game-grid">
+        <a href="memory.html" class="game-card">
+            <span class="icon">🃏</span>
+            <span class="game-title">Memory Match</span>
+            <span class="game-desc">Match words to definitions.</span>
         </a>
-        <a href="game.html?set=2" class="menu-btn">
-            Set 2
-            <span class="btn-sub">Action Words</span>
+        <a href="quiz.html" class="game-card">
+            <span class="icon">🏆</span>
+            <span class="game-title">Survival Quiz</span>
+            <span class="game-desc">Test your knowledge!</span>
         </a>
-        <a href="game.html?set=3" class="menu-btn">
-            Set 3
-            <span class="btn-sub">Traits</span>
-        </a>
-        <a href="game.html?set=4" class="menu-btn">
-            Set 4
-            <span class="btn-sub">Environment</span>
+        <a href="emoji.html" class="game-card">
+            <span class="icon">🐅</span>
+            <span class="game-title">Emoji Match</span>
+            <span class="game-desc">Match words to pictures.</span>
         </a>
     </div>
-
 </body>
 </html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Memory Match</title>
+    <style>
+        :root { --bg-color: #244186; --card-back: #5B8CC0; --card-face: #F5F9FC; --accent: #008f45; --clue-color: #FFD700; --text-color: #FFFFFF; }
+        body { font-family: 'Segoe UI', 'Comic Sans MS', sans-serif; background-color: var(--bg-color); color: var(--text-color); display: flex; flex-direction: column; align-items: center; min-height: 100vh; margin: 0; padding: 20px; background-image: linear-gradient(to bottom, #244186 0%, #5B8CC0 100%); background-attachment: fixed; }
+        .nav-bar { width: 100%; max-width: 800px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .home-btn { text-decoration: none; color: white; background: rgba(0,0,0,0.3); padding: 8px 15px; border-radius: 8px; font-weight: bold; border: 1px solid rgba(255,255,255,0.3); }
+        .home-btn:hover { background: var(--accent); }
+        h1 { margin: 0; font-size: 2rem; text-shadow: 2px 2px black; }
+        .controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-bottom: 20px; }
+        .btn-set { padding: 8px 16px; background: rgba(255,255,255,0.1); color: white; border: 2px solid rgba(255,255,255,0.5); border-radius: 12px; cursor: pointer; font-weight: bold; }
+        .btn-set.active { background: var(--accent); border-color: white; box-shadow: 0 0 10px var(--accent); }
+        .status-bar { background: rgba(0,0,0,0.3); padding: 10px 25px; border-radius: 50px; display: flex; gap: 20px; align-items: center; font-weight: bold; }
+        .btn-clue { background: var(--clue-color); border: none; padding: 5px 15px; border-radius: 15px; cursor: pointer; font-weight: bold; color: #222; }
+        .game-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 15px; width: 100%; max-width: 800px; }
+        .card { background: transparent; height: 120px; perspective: 1000px; cursor: pointer; }
+        .card-inner { position: relative; width: 100%; height: 100%; text-align: center; transition: transform 0.6s; transform-style: preserve-3d; }
+        .card.flipped .card-inner { transform: rotateY(180deg); }
+        .card-front, .card-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 10px; display: flex; align-items: center; justify-content: center; padding: 5px; box-sizing: border-box; }
+        .card-front { background: var(--card-back); border: 2px solid white; font-size: 2.5rem; color: rgba(255,255,255,0.7); }
+        .card-back { background: var(--card-face); color: #222; transform: rotateY(180deg); font-weight: bold; font-size: 0.85rem; border: 4px solid var(--accent); }
+        .card.matched .card-back { color: var(--bg-color); }
+        .card.hint-anim .card-front { background-color: var(--clue-color); animation: shake 0.5s; }
+        @keyframes shake { 0% { transform: translate(1px, 1px); } 50% { transform: translate(-3px, 0px); } 100% { transform: translate(1px, -1px); } }
+    </style>
+</head>
+<body>
+    <div class="nav-bar">
+        <a href="index.html" class="home-btn">🏠 Main Menu</a>
+        <h1>Memory Match</h1>
+        <div style="width: 100px;"></div>
+    </div>
+    <div class="controls">
+        <button class="btn-set active" onclick="loadSet(1, this)">Set 1</button>
+        <button class="btn-set" onclick="loadSet(2, this)">Set 2</button>
+        <button class="btn-set" onclick="loadSet(3, this)">Set 3</button>
+        <button class="btn-set" onclick="loadSet(4, this)">Set 4</button>
+    </div>
+    <div class="status-bar">
+        <span id="score">Moves: 0 | Matches: 0</span>
+        <button id="btn-clue" class="btn-clue" onclick="triggerClue()">💡 Clue (2)</button>
+    </div>
+    <br>
+    <div class="game-grid" id="grid"></div>
+    <script>
+        const matchColors = ["#FF9AA2", "#FFB7B2", "#FFDAC1", "#E2F0CB", "#B5EAD7", "#C7CEEA", "#F3D1F4"];
+        
+        // Vocabulary data derived from your uploaded files
+        const set1 = [
+            {id:1,t:'w',c:"Predator"},{id:1,t:'d',c:"Animal that hunts/eats others"}, 
+            {id:2,t:'w',c:"Glands"},{id:2,t:'d',c:"Parts that produce fluids"}, 
+            {id:3,t:'w',c:"Adaptation"},{id:3,t:'d',c:"Change that helps survival"}, 
+            {id:4,t:'w',c:"Physical Trait"},{id:4,t:'d',c:"Body feature (claws, fur)"}, 
+            {id:5,t:'w',c:"Poisonous"},{id:5,t:'d',c:"Harmful to eat/touch"}, 
+            {id:6,t:'w',c:"Vibrations"},{id:6,t:'d',c:"Small shaking movements"}, 
+            {id:7,t:'w',c:"Behavioral Trait"},{id:7,t:'d',c:"Action done to survive"} 
+        ];
+        const set2 = [
+            {id:8,t:'w',c:"Migrate"},{id:8,t:'d',c:"Move when seasons change"}, 
+            {id:9,t:'w',c:"Harsh"},{id:9,t:'d',c:"Rough/difficult to survive"}, 
+            {id:10,t:'w',c:"Average"},{id:10,t:'d',c:"Usual/middle amount"}, 
+            {id:11,t:'w',c:"Annual"},{id:11,t:'d',c:"Happening every year"}, 
+            {id:12,t:'w',c:"Extraordinary"},{id:12,t:'d',c:"Very unusual/special"}, 
+            {id:13,t:'w',c:"Tundra"},{id:13,t:'d',c:"Cold treeless dry area"}, 
+            {id:14,t:'w',c:"Compact"},{id:14,t:'d',c:"Packed closely/small"} 
+        ];
+        const set3 = [
+            {id:15,t:'w',c:"Lichen"},{id:15,t:'d',c:"Plant-like organism on rocks"}, 
+            {id:16,t:'w',c:"Chambers"},{id:16,t:'d',c:"Enclosed spaces"}, 
+            {id:17,t:'w',c:"Sources"},{id:17,t:'d',c:"Places something comes from"}, 
+            {id:18,t:'w',c:"Decline"},{id:18,t:'d',c:"Go down in number"}, 
+            {id:19,t:'w',c:"Dribbles"},{id:19,t:'d',c:"Flows in small drops"}, 
+            {id:20,t:'w',c:"Camouflaged"},{id:20,t:'d',c:"Hidden by surroundings"}, 
+            {id:21,t:'w',c:"Nocturnal"},{id:21,t:'d',c:"Active at night"} 
+        ];
+        const set4 = [
+            {id:22,t:'w',c:"Ecosystem"},{id:22,t:'d',c:"Community of living things"}, 
+            {id:23,t:'w',c:"Brutal"},{id:23,t:'d',c:"Extremely harsh/cruel"}, 
+            {id:24,t:'w',c:"Conditions"},{id:24,t:'d',c:"State of environment"}, 
+            {id:25,t:'w',c:"Marsh"},{id:25,t:'d',c:"Wetland with soft ground"}, 
+            {id:26,t:'w',c:"Bedrock"},{id:26,t:'d',c:"Solid rock under soil"}, 
+            {id:27,t:'w',c:"Benefit"},{id:27,t:'d',c:"Receive help/advantage"}, 
+            {id:28,t:'w',c:"Prey"},{id:28,t:'d',c:"Animal hunted/eaten"}, 
+            {id:29,t:'w',c:"Pounce"},{id:29,t:'d',c:"Suddenly jump/swoop"} 
+        ];
+
+        let currentSet=set1, hasFlipped=false, lock=false, first, second, matches=0, moves=0, clues=2;
+        const grid=document.getElementById('grid');
+        
+        function loadSet(n, btn) {
+            document.querySelectorAll('.btn-set').forEach(b=>b.classList.remove('active')); if(btn)btn.classList.add('active');
+            if(n==1)currentSet=set1; if(n==2)currentSet=set2; if(n==3)currentSet=set3; if(n==4)currentSet=set4;
+            init();
+        }
+        function init() {
+            grid.innerHTML=''; matches=0; moves=0; clues=2; updateStats();
+            let deck=[...currentSet];
+            for(let i=deck.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[deck[i],deck[j]]=[deck[j],deck[i]];}
+            deck.forEach(item=>{
+                const c=document.createElement('div'); c.className='card'; c.dataset.id=item.id; c.dataset.txt=item.c;
+                c.innerHTML=`<div class="card-inner"><div class="card-front">?</div><div class="card-back" style="${item.t=='w'?'color:#c0392b;font-size:1.1rem':''}">${item.c}</div></div>`;
+                c.onclick=flip; grid.appendChild(c);
+            });
+        }
+        function flip() {
+            if(lock || this===first || this.classList.contains('matched')) return;
+            this.classList.add('flipped');
+            window.speechSynthesis.cancel(); window.speechSynthesis.speak(new SpeechSynthesisUtterance(this.dataset.txt));
+            if(!hasFlipped){hasFlipped=true; first=this; return;}
+            second=this; moves++; updateStats(); checkForMatch();
+        }
+        function checkForMatch(){
+            if(first.dataset.id===second.dataset.id) disable(); else unflip();
+        }
+        function disable(){
+            lock=true; const col=matchColors[matches%matchColors.length];
+            setTimeout(()=>{
+                first.classList.add('matched'); second.classList.add('matched');
+                first.querySelector('.card-back').style.backgroundColor=col; second.querySelector('.card-back').style.backgroundColor=col;
+                matches++; updateStats(); if(matches==currentSet.length/2)setTimeout(()=>alert("You Win!"),500);
+                reset();
+            },600);
+        }
+        function unflip(){ lock=true; setTimeout(()=>{first.classList.remove('flipped'); second.classList.remove('flipped'); reset();},1000); }
+        function reset(){ [hasFlipped,lock]=[false,false]; [first,second]=[null,null]; }
+        function triggerClue(){
+            if(clues<=0||lock)return;
+            const rem=Array.from(document.querySelectorAll('.card:not(.matched):not(.flipped)'));
+            if(rem.length<2)return;
+            const ids=rem.map(c=>c.dataset.id); const pairId=ids.find(id=>ids.indexOf(id)!==ids.lastIndexOf(id));
+            if(!pairId)return;
+            const pair=rem.filter(c=>c.dataset.id==pairId); pair.forEach(c=>c.classList.add('hint-anim'));
+            clues--; updateStats(); setTimeout(()=>pair.forEach(c=>c.classList.remove('hint-anim')),1500);
+        }
+        function updateStats(){ document.getElementById('score').innerText=`Moves: ${moves} | Matches: ${matches}`; document.getElementById('btn-clue').innerText=`💡 Clue (${clues})`; }
+        init();
+    </script>
+</body>
+</html>

@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Animal Adaptations Vocab Games | Survival Quiz</title>
+    <style>
+        :root { --bg-color: #244186; --accent: #008f45; --danger: #e74c3c; --success: #2ecc71; --selected: #3498db; --text-color: #FFFFFF; }
+        body { font-family: 'Segoe UI', sans-serif; background-color: var(--bg-color); color: var(--text-color); display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 20px; background-image: linear-gradient(to bottom, #244186 0%, #5B8CC0 100%); background-attachment: fixed; text-align: center; }
+        .box { background: rgba(0,0,0,0.3); padding: 30px; border-radius: 20px; border: 2px solid rgba(255,255,255,0.2); max-width: 600px; width: 100%; }
+        
+        h1 { 
+            margin: 0 0 20px 0; 
+            font-size: 2.8rem; 
+            color: var(--accent); 
+            text-transform: uppercase; 
+            letter-spacing: 2px;
+            -webkit-text-stroke: 2px white; 
+            text-shadow: 4px 4px 0px rgba(0,0,0,0.3);
+            font-weight: 900;
+        }
+
+        /* Menu Buttons */
+        .btn-set { display: block; width: 100%; padding: 15px; margin: 10px 0; background: rgba(255,255,255,0.1); color: white; border: 2px solid rgba(255,255,255,0.5); border-radius: 10px; font-size: 1.2rem; cursor: pointer; font-weight: bold; }
+        .btn-set:hover { background: var(--accent); border-color: white; transform: translateY(-2px); }
+
+        /* Game Elements */
+        .q-box { 
+            background: white; color: #222; padding: 20px; border-radius: 10px; 
+            margin-bottom: 20px; font-size: 1.3rem; font-weight: bold; 
+            border: 4px solid var(--accent); 
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        }
+
+        .audio-btn {
+            background: #f1c40f; border: none; border-radius: 50%; width: 40px; height: 40px;
+            font-size: 1.2rem; cursor: pointer; flex-shrink: 0;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 3px 0 #d35400; transition: transform 0.1s;
+        }
+        .audio-btn:active { transform: translateY(3px); box-shadow: none; }
+
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;}
+        
+        /* Answer Buttons */
+        .btn-opt { 
+            background: rgba(255,255,255,0.9); color: #222; border: none; 
+            padding: 15px; font-size: 1.1rem; border-radius: 10px; 
+            cursor: pointer; font-weight: bold; border: 3px solid transparent;
+            transition: all 0.2s;
+        }
+        .btn-opt:hover { transform: translateY(-2px); }
+        .btn-opt.selected { background: var(--selected); color: white; border-color: white; box-shadow: 0 0 10px rgba(0,0,0,0.5); }
+        .btn-opt.correct { background: var(--success) !important; color: white; border-color: white; }
+        .btn-opt.wrong { background: var(--danger) !important; color: white; opacity: 0.6; }
+
+        /* Action Buttons (Submit/Next) */
+        .action-area { height: 60px; display: flex; justify-content: center; align-items: center; }
+        .btn-action {
+            padding: 12px 30px; font-size: 1.3rem; font-weight: bold; border-radius: 30px;
+            cursor: pointer; border: 2px solid white; color: white; box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            width: 80%; display: none; /* Hidden by default */
+        }
+        #btn-submit { background: #e67e22; display: block; } /* Orange */
+        #btn-submit:disabled { background: #95a5a6; opacity: 0.5; cursor: not-allowed; }
+        #btn-next { background: var(--accent); } /* Green */
+
+        .home-btn { margin-top: 20px; background: none; border: none; color: white; text-decoration: underline; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <div class="box" id="menu">
+        <h1>Survival Quiz</h1>
+        <button class="btn-set" onclick="start(1)">Set 1: Basic Survival</button>
+        <button class="btn-set" onclick="start(2)">Set 2: Action Words</button>
+        <button class="btn-set" onclick="start(3)">Set 3: Traits</button>
+        <button class="btn-set" onclick="start(4)">Set 4: Environment</button>
+        <a href="index.html" class="home-btn">🏠 Back to Main Menu</a>
+    </div>
+
+    <div class="box" id="game" style="display:none;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:15px; font-weight:bold;">
+            <span id="score">Score: 0</span>
+            <span id="lives">❤️❤️❤️</span>
+        </div>
+        
+        <div class="q-box">
+            <span id="q-text">Definition...</span>
+            <button class="audio-btn" onclick="readCurrentDef()">🔊</button>
+        </div>
+
+        <div class="grid" id="opts"></div>
+
+        <div class="action-area">
+            <button id="btn-submit" class="btn-action" onclick="submitAnswer()" disabled>Submit Answer</button>
+            <button id="btn-next" class="btn-action" onclick="nextQuestion()">Next Question ➡️</button>
+        </div>
+
+        <button class="home-btn" onclick="location.reload()">Exit Quiz</button>
+    </div>
+
+    <script>
+        const data = [
+            [{w:"Predator",d:"Animal that hunts"},{w:"Prey",d:"Animal hunted"},{w:"Adaptation",d:"Change for survival"},{w:"Physical Trait",d:"Body feature"},{w:"Glands",d:"Parts producing fluids"},{w:"Poisonous",d:"Harmful to eat/touch"},{w:"Behavioral Trait",d:"Action to survive"}],
+            [{w:"Migrate",d:"Move with seasons"},{w:"Harsh",d:"Rough/difficult"},{w:"Average",d:"Usual amount"},{w:"Annual",d:"Happening yearly"},{w:"Extraordinary",d:"Very unusual"},{w:"Tundra",d:"Cold treeless area"},{w:"Compact",d:"Packed closely"}],
+            [{w:"Lichen",d:"Organism on rocks"},{w:"Chambers",d:"Enclosed spaces"},{w:"Sources",d:"Places coming from"},{w:"Decline",d:"Go down in number"},{w:"Dribbles",d:"Flows in drops"},{w:"Camouflaged",d:"Hidden by surroundings"},{w:"Nocturnal",d:"Active at night"}],
+            [{w:"Ecosystem",d:"Community of living things"},{w:"Brutal",d:"Extremely harsh"},{w:"Conditions",d:"State of environment"},{w:"Marsh",d:"Wetland"},{w:"Bedrock",d:"Solid rock under soil"},{w:"Benefit",d:"Receive help"},{w:"Pounce",d:"Suddenly jump"}]
+        ];
+        
+        let set=[], score=0, lives=3, idx=0;
+        let selectedBtn = null; // Tracks which button user clicked
+        let currentCorrectAnswer = "";
+
+        function start(n) {
+            set=[...data[n-1]]; set.sort(()=>Math.random()-0.5); idx=0; score=0; lives=3;
+            document.getElementById('menu').style.display='none'; document.getElementById('game').style.display='block';
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if(idx>=set.length){ 
+                speak("Mission Complete!"); 
+                alert("Complete! Score: "+score); 
+                location.reload(); return; 
+            }
+
+            // Reset UI
+            document.getElementById('btn-submit').style.display = 'block';
+            document.getElementById('btn-submit').disabled = true;
+            document.getElementById('btn-next').style.display = 'none';
+            selectedBtn = null;
+
+            const q=set[idx];
+            currentCorrectAnswer = q.w;
+
+            document.getElementById('q-text').innerText = q.d;
+            document.getElementById('score').innerText = "Score: "+score;
+            document.getElementById('lives').innerText = "❤️".repeat(lives);
+            
+            speak(q.d); // Auto-read definition
+            
+            // Create Distractors
+            let opts = [q];
+            let distractors = set.filter(i=>i.w!==q.w).sort(()=>Math.random()-0.5).slice(0,3);
+            opts = opts.concat(distractors).sort(()=>Math.random()-0.5);
+            
+            const div = document.getElementById('opts'); div.innerHTML='';
+            
+            opts.forEach(o=>{
+                const b=document.createElement('button'); 
+                b.className='btn-opt'; 
+                b.innerText=o.w;
+                // On click: Select visually & Speak word
+                b.onclick=()=>selectOption(b, o.w); 
+                div.appendChild(b);
+            });
+        }
+
+        function selectOption(btn, word) {
+            // Unselect others
+            document.querySelectorAll('.btn-opt').forEach(b => b.classList.remove('selected'));
+            
+            // Select this one
+            btn.classList.add('selected');
+            selectedBtn = btn;
+            
+            // Speak the choice
+            speak(word);
+            
+            // Enable submit
+            document.getElementById('btn-submit').disabled = false;
+        }
+
+        function submitAnswer() {
+            if(!selectedBtn) return;
+
+            const isCorrect = selectedBtn.innerText === currentCorrectAnswer;
+            
+            // Disable all buttons so they can't change answer
+            document.querySelectorAll('.btn-opt').forEach(b => b.onclick = null);
+
+            if(isCorrect) {
+                selectedBtn.classList.add('correct'); 
+                score+=100; 
+                speak("Correct!");
+            } else {
+                selectedBtn.classList.add('wrong'); 
+                lives--; 
+                speak("Incorrect.");
+                
+                // Highlight the correct one so they learn
+                document.querySelectorAll('.btn-opt').forEach(b => {
+                    if(b.innerText === currentCorrectAnswer) b.classList.add('correct');
+                });
+
+                document.getElementById('lives').innerText = "❤️".repeat(lives);
+                if(lives<=0) { 
+                    setTimeout(() => {
+                        speak("Game Over");
+                        alert("Game Over"); 
+                        location.reload(); 
+                    }, 1500);
+                    return;
+                }
+            }
+
+            // Switch buttons
+            document.getElementById('btn-submit').style.display = 'none';
+            document.getElementById('btn-next').style.display = 'block';
+        }
+
+        function nextQuestion() {
+            idx++;
+            loadQuestion();
+        }
+
+        function readCurrentDef() {
+            if(idx < set.length) speak(set[idx].d);
+        }
+
+        function speak(text) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            window.speechSynthesis.speak(utterance);
+        }
+    </script>
+</body>
+</html>
